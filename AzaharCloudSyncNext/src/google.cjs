@@ -19,6 +19,15 @@ class Google {
  async upload(parent,file,name=path.basename(file)){const size=(await fs.stat(file)).size,token=await this.access();const r=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,size,md5Checksum',{method:'POST',headers:{Authorization:'Bearer '+token,'content-type':'application/json','x-upload-content-length':String(size)},body:JSON.stringify({name,parents:[id(parent)]}),signal:AbortSignal.timeout(30000)});const location=r.headers.get('location');if(!r.ok||!location||new URL(location).origin!=='https://www.googleapis.com')throw Error('No se pudo iniciar la subida.');const f=await fs.open(file,'r');try{let offset=0,result;while(offset<size){const length=Math.min(8*1024**2,size-offset),b=Buffer.alloc(length);await f.read(b,0,length,offset);const response=await fetch(location,{method:'PUT',headers:{'content-length':String(length),'content-range':`bytes ${offset}-${offset+length-1}/${size}`},body:b,signal:AbortSignal.timeout(120000)});if(response.status!==308&&!response.ok)throw Error('Subida interrumpida. La copia local se conserva.');offset+=length;this.progress(`Subiendo ${name} · ${Math.round(offset/size*100)}%`);if(response.ok)result=await response.json();}if(!result||result.md5Checksum!==await hash(file,'md5'))throw Error('La subida no supera la verificación de integridad.');return result;}finally{await f.close();}}
  async publish(parent,name,data){const p=path.join(this.root,'temp',crypto.randomUUID()+'.json');await atomic(p,data);try{return await this.upload(parent,p,name);}finally{await fs.rm(p,{force:true});}}
  async read(item){const r=await this.request('files/'+id(item.id)+'?alt=media');const text=await r.text();if(text.length>1024**2)throw Error('Metadatos demasiado grandes.');const d=JSON.parse(text);if(!d||typeof d!=='object')throw Error('Metadatos vacíos o inválidos.');return d;}
- async download(item,target){const tmp=target+'.'+crypto.randomUUID()+'.part';await fs.mkdir(path.dirname(target),{recursive:true});try{const r=await this.request('files/'+id(item.id)+'?alt=media');await pipeline(Readable.fromWeb(r.body),require('node:fs').createWriteStream(tmp,{flags:'wx'}));const meta=item.md5Checksum?item:await this.json('files/'+id(item.id)+'?fields=md5Checksum');if(!meta.md5Checksum||await hash(tmp,'md5')!==meta.md5Checksum)throw Error('La descarga no supera la verificación de integridad.');await fs.rename(tmp,target);}finally{await fs.rm(tmp,{force:true});}}
+ async download(item,target,options={}){
+  const fileId=id(item.id),meta=item.md5Checksum?item:await this.json('files/'+fileId+'?fields=md5Checksum,size');
+  if(!meta.md5Checksum)throw Error('Drive no devolvió la suma de verificación de la descarga.');
+  return require('./download.cjs').downloadFile('https://www.googleapis.com/drive/v3/files/'+fileId+'?alt=media',target,{
+   checksum:{algorithm:'md5',value:meta.md5Checksum},size:meta.size||item.size,
+   headers:async()=>({Authorization:'Bearer '+await this.access()}),progress:this.progress,
+   label:options.label||'Descargando '+path.basename(target)
+  });
+ }
+
 }
 module.exports={Google,credentials,SCOPE,ROOT_NAME};

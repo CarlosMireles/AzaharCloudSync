@@ -14,6 +14,10 @@ Al jugar, se verifica la ROM, se recupera el avance de Drive y se abre Azahar en
 
 Azahar se detecta en /Applications en Mac o se descarga del repositorio oficial si falta; también puede elegirse desde Ajustes. Se comprueba el SHA-256 publicado por GitHub. Las actualizaciones conservan la instalación anterior. Si hay varias carpetas de datos de Azahar, elige la correcta desde Ajustes. Se respaldan las partidas locales antes de reemplazarlas. Los save states y extdata no se sincronizan en esta primera versión; se sincroniza el guardado nativo del juego.
 
+## Descargas (alpha 2)
+
+Las ROM y Azahar se descargan sin límite de duración total mientras llegan datos. Se espera hasta 30 segundos para conectar y hasta 2 minutos sin progreso antes de reintentar. Se conservan los fragmentos en archivos .part para reanudar, también después de cerrar y volver a abrir la app. Cada descarga se verifica antes de sustituir la copia local. La pantalla indica la etapa, los MB y el porcentaje cuando se conoce el tamaño.
+
 ## Directorios
 
 Código: AzaharCloudSyncNext/ (en la rama next del repositorio). Datos Mac: ~/Library/Application Support/AzaharCloudSyncNext/. Datos Windows: %APPDATA%/AzaharCloudSyncNext/. Google cifra los tokens mediante el llavero nativo del sistema. Las credenciales OAuth y los tokens no forman parte del código distribuido.
