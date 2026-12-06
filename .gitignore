@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+.pytest_cache/
+build/
+dist/
+release/
+*.spec
+credentials/*.json
+games/*
+!games/LEEME.md
+config.json
+
+configuracion-migracion-*.json
