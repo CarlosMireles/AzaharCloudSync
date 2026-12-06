@@ -240,14 +240,33 @@ class Window(QMainWindow):
   if self.busy:QMessageBox.information(self,'Operación en curso','Mantén Cloud Sync abierto hasta cerrar Azahar y terminar la sincronización.');event.ignore()
   else:event.accept()
 
+def acquire_instance(directory,lock_factory=QLockFile):
+ """Use a Qt-only lock, independent of the legacy v0.3 OS-lock file."""
+ directory=Path(directory)
+ try:directory.mkdir(parents=True,exist_ok=True)
+ except OSError as exc:raise SyncError('No se puede escribir en la carpeta de datos: '+str(directory)) from exc
+ lock=lock_factory(str(directory/'instance-v2.lock'))
+ # PID/name checks detect crashed owners. Never expire an active long game session by age.
+ lock.setStaleLockTime(0)
+ if lock.tryLock(0):return lock
+ if lock.error()==QLockFile.PermissionError:
+  raise SyncError('No hay permisos para crear el bloqueo en '+str(directory)+'. Comprueba los permisos de esta carpeta.')
+ if lock.error()==QLockFile.LockFailedError:
+  pid,host,name=lock.getLockInfo()
+  if pid>0:
+   raise SyncError(f'Cloud Sync ya está abierto (proceso {pid}). Busca su ventana o comprueba ese proceso en Monitor de Actividad / Administrador de tareas.')
+  raise SyncError('No se ha podido validar el bloqueo de Cloud Sync: '+str(directory/'instance-v2.lock')+'. No se puede afirmar que la aplicación esté abierta. Cierra las instancias existentes y revisa ese archivo.')
+ raise SyncError('No se puede crear el bloqueo de Cloud Sync en '+str(directory)+'. Revisa el espacio disponible y los permisos.')
+
 def main():
- root().mkdir(parents=True,exist_ok=True);app=QApplication(sys.argv);app.setStyle('Fusion');app.setStyleSheet(STYLE)
- lock=QLockFile(str(root()/'app.lock'));lock.setStaleLockTime(0)
- if not lock.tryLock(0):QMessageBox.information(None,'Azahar Cloud Sync','La aplicación ya está abierta.');return 1
+ app=QApplication(sys.argv);app.setApplicationName('AzaharCloudSync');app.setStyle('Fusion');app.setStyleSheet(STYLE)
+ try:lock=acquire_instance(root())
+ except SyncError as exc:QMessageBox.warning(None,'No se puede iniciar Cloud Sync',str(exc));return 1
  window=Window();window.show();return app.exec()
+
 if __name__=='__main__':
  if '--self-test' in sys.argv:
-  root().mkdir(parents=True,exist_ok=True);application=QApplication([]);window=Window()
+  application=QApplication([]);application.setApplicationName('AzaharCloudSync');instance=acquire_instance(root());window=Window()
   assert not window.windowIcon().isNull(), 'Packaged application icon missing'
   QTimer.singleShot(0,application.quit);sys.exit(application.exec())
  sys.exit(main())
