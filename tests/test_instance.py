@@ -37,3 +37,13 @@ def test_invalid_lock_is_not_reported_as_an_open_instance(tmp_path):
   def error(self):return QLockFile.LockFailedError
   def getLockInfo(self):return 0,'',''
  with pytest.raises(SyncError,match='No se ha podido validar'):acquire_instance(tmp_path,Invalid)
+
+def test_process_start_with_legacy_lock_releases_its_own_lock(tmp_path):
+ import os,subprocess,sys
+ app_path=Path(__file__).resolve().parents[1]/'app.py'
+ old=tmp_path/'app.lock';old.write_bytes(b'')
+ env=os.environ.copy();env['ACS_DATA_DIR']=str(tmp_path);env['QT_QPA_PLATFORM']='offscreen'
+ result=subprocess.run([sys.executable,str(app_path),'--self-test'],env=env,capture_output=True,timeout=30)
+ assert result.returncode==0,result.stderr.decode(errors='replace')
+ assert old.read_bytes()==b''
+ assert not (tmp_path/'instance-v2.lock').exists()

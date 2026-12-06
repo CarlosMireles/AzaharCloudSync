@@ -262,11 +262,16 @@ def main():
  app=QApplication(sys.argv);app.setApplicationName('AzaharCloudSync');app.setStyle('Fusion');app.setStyleSheet(STYLE)
  try:lock=acquire_instance(root())
  except SyncError as exc:QMessageBox.warning(None,'No se puede iniciar Cloud Sync',str(exc));return 1
- window=Window();window.show();return app.exec()
+ try:
+  window=Window();window.show();return app.exec()
+ finally:lock.unlock()
 
 if __name__=='__main__':
  if '--self-test' in sys.argv:
   application=QApplication([]);application.setApplicationName('AzaharCloudSync');instance=acquire_instance(root());window=Window()
   assert not window.windowIcon().isNull(), 'Packaged application icon missing'
-  QTimer.singleShot(0,application.quit);sys.exit(application.exec())
+  QTimer.singleShot(0,application.quit)
+  try:code=application.exec()
+  finally:instance.unlock()
+  sys.exit(code)
  sys.exit(main())
