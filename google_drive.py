@@ -8,6 +8,12 @@ from core import SyncError
 SCOPE = 'https://www.googleapis.com/auth/drive.file'
 APP_MARKER = 'azahar-cloud-sync-v1'
 
+def picker_options(file_ids):
+    if not file_ids: return {}
+    return {'trigger_onepick':'true', 'allow_multiple':'true',
+            'allow_folder_selection':'true', 'file_ids':','.join(dict.fromkeys(file_ids))}
+
+
 
 def connect(credentials_path, allow_browser=False, pick_ids=None):
     import keyring
@@ -44,7 +50,7 @@ def connect(credentials_path, allow_browser=False, pick_ids=None):
         if not allow_browser:
             raise SyncError('Pulsa Iniciar sesión en Google para autorizar o renovar el acceso.')
         flow = InstalledAppFlow.from_client_config(data, [SCOPE], autogenerate_code_verifier=True)
-        picker = {'trigger_onepick': 'true', 'allow_multiple': 'true', 'file_ids': ','.join(pick_ids)} if pick_ids else {}
+        picker = picker_options(pick_ids)
         credentials = flow.run_local_server(host='127.0.0.1', port=0,
                     access_type='offline', prompt='consent', timeout_seconds=300, **picker)
     if not credentials.has_scopes([SCOPE]):

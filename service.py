@@ -21,6 +21,25 @@ class LegacyRemote(Drive):
     result.setdefault(name,item)
   return result
 
+def check_access(api,file_ids):
+ """Audit all requested entries; distinguish denied access from transport/API failures."""
+ from googleapiclient.errors import HttpError
+ missing=[]
+ for file_id in dict.fromkeys(file_ids):
+  valid_id(file_id)
+  try:api.files().get(fileId=file_id,fields='id').execute()
+  except HttpError as exc:
+   status=int(exc.resp.status)
+   try:reasons={e.get('reason') for e in json.loads(exc.content).get('error',{}).get('errors',[])}
+   except (ValueError,TypeError):reasons=set()
+   if status==401:raise SyncError('La sesión de Google ha caducado o no es válida. Vuelve a conectar Google.') from exc
+   if status==404 or (status==403 and reasons & {'insufficientFilePermissions','appNotAuthorizedToFile','forbidden'}):
+    missing.append(file_id)
+   else:raise SyncError(f'Google Drive no pudo completar la comprobación (HTTP {status}). No se interpretará como un permiso pendiente; vuelve a intentarlo cuando se resuelva el error de API.') from exc
+  except OSError as exc:raise SyncError('No se pudo contactar con Google Drive. Comprueba la conexión; tus permisos no se han modificado.') from exc
+ return missing
+
+
 class Service:
  def __init__(self,config,progress=lambda s:None):self.config=config;self.progress=progress
  def connect(self,login=False,pick_ids=None):
@@ -30,9 +49,12 @@ class Service:
   if self.config.get('account_id') not in (None,identity):raise SyncError('La cuenta de Google ha cambiado. Usa un perfil de datos separado para evitar mezclar bibliotecas.')
   self.config['account_id']=identity;self.config['account_email']=account.get('emailAddress','')
   if not self.config.get('root_id'):self.config['root_id']=new_root(api)
-  for file_id in self.config.get('authorize_ids',[]):
-   try: api.files().get(fileId=valid_id(file_id),fields='id').execute()
-   except Exception as e: raise SyncError('Falta autorizar un archivo de la biblioteca migrada. Usa Ajustes → Autorizar archivos. No se creará una biblioteca paralela.') from e
+  pending=check_access(api,self.config.get('authorize_ids',[]))
+  if pending:
+   self.config['pending_authorize_ids']=pending;save_config(self.config)
+   shown='\n'.join(pending[:8]);extra=f'\n… y {len(pending)-8} más.' if len(pending)>8 else ''
+   raise SyncError(f'Falta acceso a {len(pending)} archivo(s) o carpeta(s) de la migración. Usa Ajustes → Autorizar archivos: el selector mostrará solo los pendientes y permitirá elegir carpetas.\n\nIdentificadores pendientes:\n{shown}{extra}\n\nNo se ha cambiado ningún guardado.')
+  self.config.pop('pending_authorize_ids',None)
   valid_id(self.config['root_id']);api.files().get(fileId=self.config['root_id'],fields='id,mimeType').execute()
   save_config(self.config);self.lib=Library(api,self.config['root_id']);return self.lib
  def local(self,game):return root()/'games'/valid_id(game['id'])
@@ -48,7 +70,7 @@ class Service:
  def cache(self):
   p=root()/'library.json';return json.loads(p.read_text('utf-8')).get('games',[]) if p.exists() else []
  def local_rom(self,game):
-  name=game.get('rom',{}).get('name')
+  name=(game.get('rom') or {}).get('name')
   if name not in ('game.cci','game.cxi'):return None
   p=self.local(game)/'rom'/name;return p if p.is_file() else None
  def download_rom(self,game):

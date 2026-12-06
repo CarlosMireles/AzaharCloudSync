@@ -10,9 +10,8 @@ from service import Service
 from games import title_id
 import catalog,emulator,requests
 
-STYLE='''
-QWidget{font-family:Arial;font-size:14px;color:#303c4d;background:#f2f4f7}QMainWindow{background:#f2f4f7}QLabel#brand{font-size:26px;font-weight:bold}QLabel#heading{font-size:23px;font-weight:bold}QLabel#muted{color:#66778a}QPushButton{background:white;border:1px solid #dce3eb;border-radius:9px;padding:11px 16px;min-height:18px}QPushButton:hover{border-color:#52b9da;background:#edf8fc}QPushButton:disabled{color:#a6afbb;background:#e8edf2}QPushButton#primary{background:#178eBD;color:white;border:0}QPushButton[active=true]{background:#dceff6;border-color:#51b2d1}QLineEdit{background:white;border:1px solid #d7dfe8;border-radius:8px;padding:10px}QListWidget{background:transparent;border:0;outline:0}QListWidget::item{border-radius:8px;padding:10px;border:2px solid transparent}QListWidget::item:selected{border-color:#23b7db;background:#e9f6fc}QListWidget::item:hover{background:#e8eef4}QDialog{background:#f6f8fa}QProgressBar{border:0;background:#e5edf2;border-radius:3px;height:5px}QProgressBar::chunk{background:#3da8cb}QCheckBox{spacing:9px}
-'''
+from desktop_ui import STYLE,CoverShelf,icon
+
 class Worker(QObject):
  ok=Signal(object);error=Signal(str);status=Signal(str);finished=Signal()
  def __init__(self,fn):super().__init__();self.fn=fn
@@ -36,9 +35,12 @@ class Window(QMainWindow):
  def __init__(self):
   super().__init__();self.config=load_config();self.busy=False;self.jobs=[];self.games=[];self.filter='all';self.mode='library';self.dialogs=[]
   self.setWindowTitle('Azahar Cloud Sync');self.setWindowIcon(QIcon(str(resources()/'assets/logo.png')));self.resize(1150,770);self.setMinimumSize(820,600)
-  body=QWidget();self.setCentralWidget(body);v=QVBoxLayout(body);v.setContentsMargins(30,25,30,22);v.setSpacing(22)
-  top=QHBoxLayout();logo=QLabel();logo.setPixmap(QPixmap(str(resources()/'assets/logo.png')).scaled(62,62,Qt.KeepAspectRatio,Qt.SmoothTransformation));top.addWidget(logo);top.addWidget(label('azahar  cloud','brand'));top.addStretch()
-  self.login_button=button('Conectar Google',self.login,True);top.addWidget(self.login_button);self.space_button=button('Espacio',self.storage);top.addWidget(self.space_button);self.settings_button=button('Ajustes',self.settings);top.addWidget(self.settings_button);v.addLayout(top)
+  body=QWidget();self.setCentralWidget(body);v=QVBoxLayout(body);v.setContentsMargins(45,28,45,20);v.setSpacing(28)
+  top=QHBoxLayout();top.setSpacing(12);logo=QLabel();logo.setPixmap(QPixmap(str(resources()/'assets/logo.png')).scaled(44,44,Qt.KeepAspectRatio,Qt.SmoothTransformation));top.addWidget(logo)
+  brand=QWidget();brand_layout=QVBoxLayout(brand);brand_layout.setContentsMargins(0,0,0,0);brand_layout.setSpacing(0);brand_layout.addWidget(label('azahar','brand'));brand_layout.addWidget(label('CLOUD','cloudWord'));top.addWidget(brand);top.addStretch()
+  self.login_button=button('Conectar Google',lambda:self.login());self.login_button.setObjectName('account');self.login_button.setIcon(icon('cloud','#249879'));top.addWidget(self.login_button)
+  self.space_button=button('',self.storage);self.space_button.setObjectName('utility');self.space_button.setIcon(icon('space'));self.space_button.setIconSize(QSize(21,21));self.space_button.setToolTip('Espacio');self.space_button.setAccessibleName('Espacio');top.addWidget(self.space_button)
+  self.settings_button=button('',self.settings);self.settings_button.setObjectName('utility');self.settings_button.setIcon(icon('settings'));self.settings_button.setIconSize(QSize(21,21));self.settings_button.setToolTip('Ajustes');self.settings_button.setAccessibleName('Ajustes');top.addWidget(self.settings_button);v.addLayout(top)
   self.content=QWidget();self.content_layout=QVBoxLayout(self.content);self.content_layout.setContentsMargins(0,0,0,0);v.addWidget(self.content,1)
   self.progress=QProgressBar();self.progress.setRange(0,0);self.progress.hide();v.addWidget(self.progress)
   self.status=label('Conecta Google Drive para recuperar tu biblioteca. Guarda siempre desde el juego antes de cerrar Azahar.','muted');v.addWidget(self.status)
@@ -50,7 +52,7 @@ class Window(QMainWindow):
  def clear(self):
   while self.content_layout.count():
    i=self.content_layout.takeAt(0)
-   if i.widget():i.widget().deleteLater()
+   if i.widget():i.widget().hide();i.widget().deleteLater()
    elif i.layout():
     while i.layout().count():
      j=i.layout().takeAt(0)
@@ -77,28 +79,40 @@ class Window(QMainWindow):
  def job_finished(self):
   self.busy=False;self.progress.hide();self.login_button.setEnabled(True);self.space_button.setEnabled(True);self.settings_button.setEnabled(True)
  def loaded(self,games):self.games=games;self.render();self.status.setText('Biblioteca actualizada. '+str(len(games))+' juegos.');self.login_button.setText(self.config.get('account_email','Google conectado'))
- def login(self):
+ def login(self,force_picker=False):
   if not Path(self.config.get('credentials',str(credentials()))).is_file():
    p,_=QFileDialog.getOpenFileName(self,'Selecciona las credenciales OAuth de escritorio',str(distribution()/'credentials'),'Google OAuth (*.json)')
    if not p:return
    self.config['credentials']=p;save_config(self.config)
-  if self.config.get('authorize_ids') and QMessageBox.question(self,'Autorizar biblioteca migrada','Google abrirá un selector para autorizar los archivos migrados. Selecciona los archivos de la biblioteca indicados. El permiso sigue limitado a drive.file. ¿Continuar?')!=QMessageBox.Yes:return
+  requested=self.config.get('pending_authorize_ids')
+  if not requested and (force_picker or not self.config.get('account_id')):requested=self.config.get('authorize_ids')
+  if requested and QMessageBox.question(self,'Autorizar biblioteca migrada','Google abrirá un selector para autorizar los elementos pendientes de la migración. Selecciona también las carpetas que aparezcan. El permiso sigue limitado a drive.file. ¿Continuar?')!=QMessageBox.Yes:return
   def work(emit):
-   s=Service(self.config,emit);s.connect(True,self.config.get('authorize_ids'));return s.refresh()
+   s=Service(self.config,emit);s.connect(True,requested);return s.refresh()
   self.run('Iniciando sesión en Google…',work,self.loaded)
  def render(self):
-  self.clear();row=QWidget();h=QHBoxLayout(row);h.setContentsMargins(0,0,0,0)
+  self.clear();row=QWidget();h=QHBoxLayout(row);h.setContentsMargins(0,8,0,0)
+  filters=QWidget();filters.setObjectName('filters');group=QHBoxLayout(filters);group.setContentsMargins(4,4,4,4);group.setSpacing(3)
   for key,text in [('all','Todos'),('local','Descargados'),('cloud','En la nube')]:
-   b=button(text,lambda checked=False,k=key:self.set_filter(k));b.setProperty('active',key==self.filter);h.addWidget(b)
-  h.addStretch();h.addWidget(button('Añadir juego',self.add_dialog,True));self.content_layout.addWidget(row)
-  self.list=QListWidget();self.list.setViewMode(QListWidget.IconMode);self.list.setIconSize(QSize(235,235));self.list.setGridSize(QSize(270,325));self.list.setResizeMode(QListWidget.Adjust);self.list.setMovement(QListWidget.Static);self.list.setWordWrap(True);self.list.setSpacing(5)
+   b=button(text,lambda checked=False,k=key:self.set_filter(k));b.setObjectName('filter');b.setProperty('active',key==self.filter);b.setCheckable(True);b.setChecked(key==self.filter);group.addWidget(b)
+  h.addWidget(filters);h.addStretch();add=button('Añadir juego',self.add_dialog);add.setObjectName('addGame');add.setIcon(icon('plus','#ffffff',16));h.addWidget(add);self.content_layout.addWidget(row)
+  self.content_layout.addSpacing(65)
+  self.list=CoverShelf()
   for g in self.games:
    local=bool(Service(self.config).local_rom(g))
    if (self.filter=='local' and not local) or (self.filter=='cloud' and local):continue
-   p=Service(self.config).local(g)/'cover.png';icon=QIcon(str(p if p.exists() else resources()/'assets/logo.png'))
-   item=QListWidgetItem(icon,g['title']+'\n'+g.get('region','')+(' · Descargado' if local else ' · En Drive'));item.setData(Qt.UserRole,g);self.list.addItem(item)
-  self.list.itemClicked.connect(lambda item:self.details(item.data(Qt.UserRole)));self.content_layout.addWidget(self.list,1)
-  if not self.games:self.content_layout.addWidget(label('Tu biblioteca empieza aquí. Conecta Google o importa la configuración de migración desde Ajustes.','muted'))
+   p=Service(self.config).local(g)/'cover.png';art=QIcon(str(p if p.exists() else resources()/'assets/logo.png'))
+   item=QListWidgetItem(art,g['title']);item.setData(Qt.UserRole,g);item.setData(Qt.UserRole+1,local);item.setToolTip(g['title']);self.list.addItem(item)
+  self.list.itemClicked.connect(lambda item:self.details(item.data(Qt.UserRole)));self.list.itemActivated.connect(lambda item:self.details(item.data(Qt.UserRole)))
+  if self.list.count():
+   self.content_layout.addWidget(self.list);self.content_layout.addStretch(1)
+  else:
+   self.content_layout.addWidget(self.list);self.list.hide()
+   empty=QWidget();ev=QVBoxLayout(empty);ev.setSpacing(12)
+   art=QLabel();art.setPixmap(icon('cloud','#87b8d6',50).pixmap(50,50));art.setAlignment(Qt.AlignCenter);ev.addWidget(art)
+   title=label('Tu próxima partida empieza aquí' if not self.games else 'No hay juegos en este filtro','emptyTitle');title.setAlignment(Qt.AlignCenter);ev.addWidget(title)
+   note=label('Conecta Google para recuperar tus juegos y partidas.' if not self.games else 'Prueba con Todos para ver tu biblioteca.','muted');note.setAlignment(Qt.AlignCenter);ev.addWidget(note)
+   self.content_layout.addWidget(empty);self.content_layout.addStretch(1)
  def set_filter(self,key):self.filter=key;self.render()
  def dialog(self,title):
   d=QDialog(self);d.setWindowTitle(title);d.resize(560,500);v=QVBoxLayout(d);v.setContentsMargins(26,24,26,24);v.setSpacing(16);v.addWidget(label(title,'heading'));self.dialogs.append(d);d.finished.connect(lambda:self.dialogs.remove(d) if d in self.dialogs else None);return d,v
@@ -204,7 +218,7 @@ class Window(QMainWindow):
   d,v=self.dialog('Preparar Cloud Sync');v.addWidget(label('1. Conecta Google. 2. Instala Azahar. 3. Recupera tu biblioteca.','muted'))
   v.addWidget(button('Seleccionar JSON OAuth',lambda:self.choose_credentials()))
   v.addWidget(button('Importar configuración de migración',lambda:self.import_settings()))
-  v.addWidget(button('Autorizar archivos de la biblioteca',lambda:(d.accept(),self.login())))
+  v.addWidget(button('Autorizar archivos de la biblioteca',lambda:(d.accept(),self.login(True))))
   v.addWidget(button('Actualizar biblioteca',lambda:(d.accept(),self.run('Actualizando biblioteca…',lambda emit:Service(self.config,emit).refresh(),self.loaded))))
   auto=QCheckBox('Actualizar Azahar automáticamente antes de jugar');auto.setChecked(self.config.get('auto_update',True));v.addWidget(auto)
   def install():
