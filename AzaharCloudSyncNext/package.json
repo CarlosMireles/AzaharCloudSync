@@ -54,8 +54,9 @@
     "mac": {
       "target": "zip",
       "category": "public.app-category.games",
-      "identity": null,
-      "icon": "renderer/assets/logo.png"
+      "identity": "-",
+      "icon": "renderer/assets/logo.png",
+      "hardenedRuntime": false
     },
     "win": {
       "target": "zip",

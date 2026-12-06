@@ -28,4 +28,4 @@ Node 22 o superior. npm ci; node scripts/prepare.cjs; npm test; npm start. npm r
 
 GitHub Actions ejecuta las pruebas y arranca el paquete final en Windows y ambos tipos de Mac. La autorización con una cuenta real y una sesión real de Azahar requieren validación en el equipo del usuario. Estos controles automáticos no equivalen a haber probado una partida real.
 
-Los paquetes de desarrollo no están firmados ni notarizados con una cuenta de desarrollador de Apple o Microsoft.
+Los paquetes Mac tienen firma ad hoc de desarrollo, sin certificado Developer ID ni notarización de Apple. Windows no lleva firma comercial. La aprobación inicial del sistema no equivale a una validación de la cuenta Google ni de una partida real.
