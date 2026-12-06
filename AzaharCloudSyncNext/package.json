@@ -31,23 +31,6 @@
       "renderer/**/*",
       "package.json"
     ],
-    "extraFiles": [
-      {
-        "from": "credentials",
-        "to": "credentials",
-        "filter": [
-          "LEEME.md"
-        ]
-      },
-      {
-        "from": "games",
-        "to": "games"
-      },
-      {
-        "from": "README.md",
-        "to": "LEEME.md"
-      }
-    ],
     "directories": {
       "output": "release"
     },
