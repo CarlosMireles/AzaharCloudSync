@@ -29,7 +29,7 @@ def extract_release(archive,dest):
  with zipfile.ZipFile(archive) as z:
   if sum(i.file_size for i in z.infolist())>8*1024**3:raise SyncError('Paquete de Azahar demasiado grande.')
   for info in z.infolist():
-   name=info.filename;parts=PurePosixPath(name).parts
+   name=info.orig_filename;parts=PurePosixPath(name).parts
    if not parts or name.startswith('/') or '..' in parts or '\\' in name or ':' in name or name.casefold() in seen:raise SyncError('Ruta inválida o duplicada en el paquete oficial.')
    seen.add(name.casefold());p=dest.joinpath(*parts);mode=info.external_attr>>16
    if stat.S_ISLNK(mode):

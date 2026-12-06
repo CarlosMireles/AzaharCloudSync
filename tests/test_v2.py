@@ -41,6 +41,9 @@ def test_asset_selection_rejects_installer_and_prerelease_name():
 def test_release_zip_traversal_is_rejected(tmp_path,name):
  archive=tmp_path/'a.zip'
  with zipfile.ZipFile(archive,'w') as z:z.writestr(name,b'x')
+ # ZipInfo normalizes backslashes on Windows while writing. Patch raw ZIP names
+ # so all operating systems exercise an actual malicious backslash entry.
+ archive.write_bytes(archive.read_bytes().replace(name.replace('\\','/').encode(),name.encode()))
  with pytest.raises(SyncError):extract_release(archive,tmp_path/'dest')
  assert not (tmp_path/'outside').exists()
 

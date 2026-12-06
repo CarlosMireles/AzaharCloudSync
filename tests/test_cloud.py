@@ -129,7 +129,7 @@ class CloudTests(unittest.TestCase):
         exe, rom = self.root / 'Azahar test.exe', self.root / 'Game test.cci'
         exe.touch()
         rom.touch()
-        self.assertEqual(command(str(exe), str(rom), 'win32'), [str(exe), str(rom)])
+        self.assertEqual(command(str(exe), str(rom), 'win32'), [str(exe.resolve()), str(rom.resolve())])
 
     def test_macos_bundle_resolves_executable(self):
         app = self.root / 'Azahar.app'
@@ -142,7 +142,7 @@ class CloudTests(unittest.TestCase):
             plistlib.dump({'CFBundleExecutable': 'azahar'}, stream)
         game = self.root / 'game.cci'
         game.touch()
-        self.assertEqual(command(str(app), str(game), 'darwin')[0], str(binary))
+        self.assertEqual(command(str(app), str(game), 'darwin')[0], str(binary.resolve()))
 
     def test_blank_launch_path_rejected(self):
         with self.assertRaises(SyncError):
