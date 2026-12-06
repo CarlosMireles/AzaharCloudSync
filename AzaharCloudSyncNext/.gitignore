@@ -1,0 +1,6 @@
+node_modules/
+release/
+credentials/*.json
+games/*
+!games/LEEME.md
+*.log

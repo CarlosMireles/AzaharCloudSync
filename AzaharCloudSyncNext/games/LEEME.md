@@ -1,0 +1,1 @@
+Puedes colocar aquí tus ROM antes de añadirlas desde la aplicación. La app copiará los juegos que quieras conservar a su carpeta de datos. No utiliza los archivos de esta carpeta automáticamente ni los elimina.
