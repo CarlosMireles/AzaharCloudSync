@@ -20,6 +20,8 @@ Código: AzaharCloudSyncNext/ (en la rama next del repositorio). Datos Mac: ~/Li
 
 Drive: Azahar Cloud Sync Next/games/{title-id}/rom/game.cci, metadata.json, cover.png y saves/versions/ (ZIPs y registros inmutables). Cada versión incluye los padres del grafo; dos avances concurrentes se conservan y requieren una elección explícita.
 
+Puedes revisar la interfaz sin Google desde **Ajustes → Ver biblioteca de ejemplo**. Esta vista no accede a Drive ni modifica partidas. «Salir de la demostración» vuelve a tu biblioteca real.
+
 ## Desarrollo y comprobaciones
 
 Node 22 o superior. npm ci; node scripts/prepare.cjs; npm test; npm start. npm run demo abre los mismos componentes con seis juegos de ejemplo y sin acceso a Drive. npm run smoke arranca Electron, verifica filtros, estantería horizontal, ficha y carátulas de almacenamiento, y guarda una captura en la carpeta Demo/verification. npm run dist genera el paquete nativo del equipo.
