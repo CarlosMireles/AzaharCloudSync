@@ -12,6 +12,14 @@ La interfaz utiliza **Electron, HTML, CSS y JavaScript**, con una biblioteca hor
 
 > **Versión de referencia: [alpha 2 · build 8](https://github.com/CarlosMireles/AzaharCloudSync/releases/tag/next-v1.0.0-alpha.2-build.8).** Es una versión de pruebas. Los controles automáticos de lógica y arranque no sustituyen la validación con tu cuenta de Google y una sesión real de Azahar.
 
+## Inicio de sesión incorporado: código posterior a la build 8
+
+La rama `main` prepara los futuros paquetes para **Conectar con Google sin seleccionar JSON**. Cada usuario autoriza su cuenta y utiliza su propio Drive. La sesión se puede desconectar desde Ajustes; se bloquea si quedan partidas o sesiones pendientes. El perfil local conserva su vínculo con la misma cuenta para impedir mezclas.
+
+**La build 8 descargable todavía no incluye estos cambios.** No se ha publicado una nueva release ni completado la configuración/verificación de producción de Google. El desarrollador debe incorporar ambos clientes de escritorio al compilar y validar el acceso con cuentas reales. Consulta la [guía de producción](docs/GOOGLE_PRODUCTION.md) y el [borrador de privacidad](docs/PRIVACY_DRAFT.md).
+
+Las instalaciones existentes conservan su cliente OAuth y su biblioteca: no se trasladan automáticamente a otro proyecto de Google Cloud.
+
 ## Descargas
 
 Descarga el ZIP correspondiente a tu equipo desde la release de referencia:
@@ -38,7 +46,7 @@ Los paquetes Windows no tienen firma comercial. Los de macOS tienen firma de des
 - **Detectar o descargar Azahar** desde su repositorio oficial y gestionar sus actualizaciones mediante copias separadas.
 - **Revisar el diseño sin Google** desde **Ajustes → Ver biblioteca de ejemplo**. Esta vista no accede a Drive ni modifica partidas reales.
 
-## Primer inicio
+## Primer inicio de la build 8 publicada
 
 1. **Descomprime el ZIP completo.** Abre `Azahar Cloud Sync Next.exe` en Windows o `Azahar Cloud Sync Next.app` en Mac. En Windows, conserva los recursos y DLL junto al ejecutable; no copies únicamente el EXE.
 2. **Prepara Google Cloud una vez:** habilita Google Drive API y crea un cliente OAuth de tipo **Aplicación de escritorio**. Para usar ambos sistemas, utiliza sus clientes de escritorio dentro del mismo proyecto de Google Cloud. Si la aplicación está en pruebas, añade las cuentas que vayan a utilizarla como usuarios de prueba.
@@ -162,8 +170,8 @@ La preparación copia las fuentes locales y recupera las carátulas de referenci
 | `npm run demo` | Abre la biblioteca de ejemplo sin acceso a Drive. |
 | `npm test` | Ejecuta las pruebas de lógica, archivos, OAuth simulado y transferencias. |
 | `npm run smoke` | Comprueba el arranque y los componentes principales de la interfaz con datos de ejemplo. |
-| `npm run dist` | Genera el paquete nativo con Electron Builder, en el sistema y arquitectura de compilación. |
-| `node scripts/package.cjs` | Organiza el ZIP portable final con la aplicación, `credentials`, `games` y el LEEME. Se ejecuta después de compilar. |
+| `npm run dist` | Prepara OAuth incorporado y genera el paquete nativo. Requiere `ACS_OAUTH_WINDOWS_JSON` y `ACS_OAUTH_MAC_JSON`, del mismo proyecto. |
+| `node scripts/package.cjs` | Organiza los nuevos ZIP con la aplicación, `games` y el LEEME, sin carpeta de credenciales. Se ejecuta después de compilar. |
 
 ### Organización del código
 
@@ -185,7 +193,7 @@ Todas estas rutas son relativas a `AzaharCloudSyncNext/`:
 
 La build 8 superó **31 pruebas automáticas**, además del arranque del paquete con una biblioteca de ejemplo y con un primer inicio vacío, en Windows x64, macOS Apple Silicon y macOS Intel. Entre las comprobaciones están las descargas lentas, los cortes de conexión, la reanudación, la conservación de archivos anteriores y el CSS de la propuesta visual.
 
-El [workflow de Next](https://github.com/CarlosMireles/AzaharCloudSync/blob/main/.github/workflows/next-build.yml) genera paquetes por sistema y verifica la firma de desarrollo de Mac. Las pruebas utilizan archivos y servicios de prueba; **no certifican por sí solas una sesión real con Google y Azahar**.
+El [workflow de Next](https://github.com/CarlosMireles/AzaharCloudSync/blob/main/.github/workflows/next-build.yml) ejecuta las pruebas en `main` y, al lanzarlo manualmente, genera paquetes por sistema con OAuth incorporado y verifica la firma de desarrollo de Mac. Publicar una nueva prerelease requiere una ejecución manual explícita y declarar validada la configuración de producción. Las pruebas utilizan archivos y servicios de prueba; **no certifican por sí solas una sesión real con Google y Azahar**.
 
 Para actualizar la app, cierra la anterior y extrae el paquete nuevo completo. Los datos se mantienen en la carpeta local de Next, separada del ejecutable. No borres esa carpeta si quieres conservar configuración, ROM, respaldos o avances pendientes.
 

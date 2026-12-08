@@ -1,15 +1,36 @@
-name: Next desktop releases
+name: Next desktop validation and packages
 on:
   push:
-    branches: [next]
+    branches: [main]
   workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publicar una nueva prerelease (requiere OAuth de producción validado)'
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
   group: next-desktop-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: AzaharCloudSyncNext
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: AzaharCloudSyncNext/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
   build-next:
+    if: github.event_name == 'workflow_dispatch'
+    needs: test
     strategy:
       fail-fast: false
       matrix:
@@ -41,6 +62,20 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: node scripts/prepare.cjs
       - run: npm test
+      - name: Prepare embedded desktop OAuth
+        run: node scripts/prepare-oauth.cjs
+        env:
+          ACS_OAUTH_WINDOWS_JSON: ${{ secrets.ACS_OAUTH_WINDOWS_JSON }}
+          ACS_OAUTH_MAC_JSON: ${{ secrets.ACS_OAUTH_MAC_JSON }}
+      - name: Check public distribution readiness
+        if: inputs.publish
+        env:
+          READY: ${{ vars.ACS_PUBLIC_OAUTH_READY }}
+        run: |
+          if [ "$READY" != "true" ]; then
+            echo "Valida Google Cloud y OAuth real antes de habilitar ACS_PUBLIC_OAUTH_READY."
+            exit 1
+          fi
       - name: Build native application
         run: npx electron-builder --${{ matrix.platform }} zip --${{ matrix.arch }} --publish never
         env:
@@ -50,7 +85,7 @@ jobs:
         run: codesign --verify --deep --strict "$(dirname "$(dirname "$(dirname "${{ matrix.binary }}")")")"
       - name: Verify packaged clean start and exact library components
         run: node scripts/smoke.cjs "${{ matrix.binary }}"
-      - name: Assemble portable app, credentials and games
+      - name: Assemble portable app and games
         run: node scripts/package.cjs
       - uses: actions/upload-artifact@v4
         with:
@@ -63,6 +98,7 @@ jobs:
           path: AzaharCloudSyncNext/verification/*
           if-no-files-found: error
   release-next:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish
     needs: build-next
     runs-on: ubuntu-latest
     permissions:
@@ -79,4 +115,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           sha256sum *.zip > SHA256SUMS.txt
-          gh release create "next-v1.0.0-alpha.2-build.${{ github.run_number }}" *.zip SHA256SUMS.txt --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "Azahar Cloud Sync Next · alpha 2 · build ${{ github.run_number }}" --prerelease --notes "Descargas de ROM y Azahar sin límite total mientras avanzan. Tiempo de espera por inactividad, reanudación, reintentos, progreso y verificación de integridad. Se conservan la configuración, ROMs y partidas existentes. Pruebas de lógica y arranque del paquete tanto vacío como con datos de demostración. OAuth real y una partida real de Azahar requieren validación en el equipo del usuario. Paquetes de desarrollo sin firma comercial."
+          gh release create "next-v1.0.0-alpha.2-build.${{ github.run_number }}" *.zip SHA256SUMS.txt --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "Azahar Cloud Sync Next · alpha 2 · build ${{ github.run_number }}" --prerelease --notes "Conexión con Google incorporada, sin selección de JSON. Desconexión local protegida ante partidas pendientes. Descargas reanudables y guardados en el Drive de cada usuario. Paquetes sin firma comercial; consulta el README y los requisitos de Google Cloud."

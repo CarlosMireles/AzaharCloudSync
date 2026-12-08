@@ -2,7 +2,7 @@
   "name": "azahar-cloud-sync-next",
   "version": "1.0.0-alpha.2",
   "private": true,
-  "description": "Azahar Cloud Sync Next \u00b7 biblioteca de escritorio para Windows y macOS",
+  "description": "Azahar Cloud Sync Next · biblioteca de escritorio para Windows y macOS",
   "author": "Carlos Mireles",
   "main": "src/main.cjs",
   "scripts": {
@@ -10,7 +10,8 @@
     "demo": "electron . --demo",
     "test": "node --test test/*.test.cjs",
     "smoke": "electron . --self-test",
-    "dist": "electron-builder --publish never"
+    "dist": "node scripts/prepare-oauth.cjs && electron-builder --publish never",
+    "prepare:oauth": "node scripts/prepare-oauth.cjs"
   },
   "dependencies": {
     "fflate": "0.8.2",
@@ -45,6 +46,12 @@
       "target": "zip",
       "icon": "renderer/assets/logo.png"
     },
-    "artifactName": "AzaharCloudSyncNext-${os}-${arch}-${version}.${ext}"
+    "artifactName": "AzaharCloudSyncNext-${os}-${arch}-${version}.${ext}",
+    "extraResources": [
+      {
+        "from": "build/oauth-client.json",
+        "to": "oauth-client.json"
+      }
+    ]
   }
 }

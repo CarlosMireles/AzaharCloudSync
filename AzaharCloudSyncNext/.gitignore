@@ -4,3 +4,5 @@ credentials/*.json
 games/*
 !games/LEEME.md
 *.log
+build/oauth-client.json
+verification/
