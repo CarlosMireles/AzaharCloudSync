@@ -1,0 +1,1 @@
+Pon aquí credentials-mac.json o credentials-windows.json, descargado desde Google Cloud como cliente OAuth de Aplicación de escritorio. Habilita Google Drive API. Puedes seleccionar el JSON desde la app. No subas credenciales ni tokens a GitHub.

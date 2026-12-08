@@ -1,0 +1,50 @@
+{
+  "name": "azahar-cloud-sync-next",
+  "version": "1.0.0-alpha.2",
+  "private": true,
+  "description": "Azahar Cloud Sync Next \u00b7 biblioteca de escritorio para Windows y macOS",
+  "author": "Carlos Mireles",
+  "main": "src/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "demo": "electron . --demo",
+    "test": "node --test test/*.test.cjs",
+    "smoke": "electron . --self-test",
+    "dist": "electron-builder --publish never"
+  },
+  "dependencies": {
+    "fflate": "0.8.2",
+    "extract-zip": "2.0.1"
+  },
+  "devDependencies": {
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0",
+    "@fontsource-variable/dm-sans": "5.3.1",
+    "@fontsource-variable/nunito-sans": "5.3.1"
+  },
+  "build": {
+    "appId": "com.carlosmireles.azaharcloudsync.next",
+    "productName": "Azahar Cloud Sync Next",
+    "asar": true,
+    "files": [
+      "src/**/*",
+      "renderer/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "mac": {
+      "target": "zip",
+      "category": "public.app-category.games",
+      "identity": "-",
+      "icon": "renderer/assets/logo.png",
+      "hardenedRuntime": false
+    },
+    "win": {
+      "target": "zip",
+      "icon": "renderer/assets/logo.png"
+    },
+    "artifactName": "AzaharCloudSyncNext-${os}-${arch}-${version}.${ext}"
+  }
+}

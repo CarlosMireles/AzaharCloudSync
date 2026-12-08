@@ -1,0 +1,82 @@
+name: Next desktop releases
+on:
+  push:
+    branches: [next]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: next-desktop-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build-next:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            arch: arm64
+            platform: mac
+            binary: release/mac-arm64/Azahar Cloud Sync Next.app/Contents/MacOS/Azahar Cloud Sync Next
+          - os: macos-15-intel
+            arch: x64
+            platform: mac
+            binary: release/mac/Azahar Cloud Sync Next.app/Contents/MacOS/Azahar Cloud Sync Next
+          - os: windows-latest
+            arch: x64
+            platform: win
+            binary: release/win-unpacked/Azahar Cloud Sync Next.exe
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: AzaharCloudSyncNext
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: AzaharCloudSyncNext/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: node scripts/prepare.cjs
+      - run: npm test
+      - name: Build native application
+        run: npx electron-builder --${{ matrix.platform }} zip --${{ matrix.arch }} --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Verify macOS development signature
+        if: runner.os == 'macOS'
+        run: codesign --verify --deep --strict "$(dirname "$(dirname "$(dirname "${{ matrix.binary }}")")")"
+      - name: Verify packaged clean start and exact library components
+        run: node scripts/smoke.cjs "${{ matrix.binary }}"
+      - name: Assemble portable app, credentials and games
+        run: node scripts/package.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: next-package-${{ matrix.os }}
+          path: AzaharCloudSyncNext/release/*.zip
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: next-verification-${{ matrix.os }}
+          path: AzaharCloudSyncNext/verification/*
+          if-no-files-found: error
+  release-next:
+    needs: build-next
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: next-package-*
+          merge-multiple: true
+          path: packages
+      - name: Publish new independent application
+        working-directory: packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum *.zip > SHA256SUMS.txt
+          gh release create "next-v1.0.0-alpha.2-build.${{ github.run_number }}" *.zip SHA256SUMS.txt --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "Azahar Cloud Sync Next · alpha 2 · build ${{ github.run_number }}" --prerelease --notes "Descargas de ROM y Azahar sin límite total mientras avanzan. Tiempo de espera por inactividad, reanudación, reintentos, progreso y verificación de integridad. Se conservan la configuración, ROMs y partidas existentes. Pruebas de lógica y arranque del paquete tanto vacío como con datos de demostración. OAuth real y una partida real de Azahar requieren validación en el equipo del usuario. Paquetes de desarrollo sin firma comercial."

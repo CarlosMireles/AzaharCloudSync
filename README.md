@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/logo.png" alt="Icono de Azahar Cloud Sync Next" width="96">
+  <img src="AzaharCloudSyncNext/renderer/assets/logo.png" alt="Icono de Azahar Cloud Sync Next" width="96">
 </p>
 
 # Azahar Cloud Sync Next
@@ -143,12 +143,12 @@ La pantalla muestra la etapa, los MB y el porcentaje cuando se conoce el tamaño
 
 ## Desarrollo
 
-El código activo está en la **rama [`next`](https://github.com/CarlosMireles/AzaharCloudSync/tree/next)**, dentro de [`AzaharCloudSyncNext/`](https://github.com/CarlosMireles/AzaharCloudSync/tree/next/AzaharCloudSyncNext). Los archivos Python/Qt que quedan en la raíz corresponden al desarrollo anterior; no son el punto de entrada de Next.
+El código activo está en la **rama [`main`](https://github.com/CarlosMireles/AzaharCloudSync/tree/main)**, dentro de [`AzaharCloudSyncNext/`](https://github.com/CarlosMireles/AzaharCloudSync/tree/main/AzaharCloudSyncNext). Los archivos Python/Qt que quedan en la raíz corresponden al desarrollo anterior; no son el punto de entrada de Next.
 
 Para trabajar en la versión actual, usa Node.js 22 y npm:
 
 ```bash
-git clone --branch next https://github.com/CarlosMireles/AzaharCloudSync.git
+git clone --branch main https://github.com/CarlosMireles/AzaharCloudSync.git
 cd AzaharCloudSync/AzaharCloudSyncNext
 npm ci
 node scripts/prepare.cjs
@@ -185,7 +185,7 @@ Todas estas rutas son relativas a `AzaharCloudSyncNext/`:
 
 La build 8 superó **31 pruebas automáticas**, además del arranque del paquete con una biblioteca de ejemplo y con un primer inicio vacío, en Windows x64, macOS Apple Silicon y macOS Intel. Entre las comprobaciones están las descargas lentas, los cortes de conexión, la reanudación, la conservación de archivos anteriores y el CSS de la propuesta visual.
 
-El [workflow de Next](https://github.com/CarlosMireles/AzaharCloudSync/blob/next/.github/workflows/next-build.yml) genera paquetes por sistema y verifica la firma de desarrollo de Mac. Las pruebas utilizan archivos y servicios de prueba; **no certifican por sí solas una sesión real con Google y Azahar**.
+El [workflow de Next](https://github.com/CarlosMireles/AzaharCloudSync/blob/main/.github/workflows/next-build.yml) genera paquetes por sistema y verifica la firma de desarrollo de Mac. Las pruebas utilizan archivos y servicios de prueba; **no certifican por sí solas una sesión real con Google y Azahar**.
 
 Para actualizar la app, cierra la anterior y extrae el paquete nuevo completo. Los datos se mantienen en la carpeta local de Next, separada del ejecutable. No borres esa carpeta si quieres conservar configuración, ROM, respaldos o avances pendientes.
 

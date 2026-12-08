@@ -1,0 +1,26 @@
+{
+  "inazuma-go-luz": {
+    "path": "Named_Boxarts/Inazuma Eleven Go - Light (Europe) (En,Fr,De,Es,It).png",
+    "sha256": "de768de856f2a0dd9bdaa703dcb9ee178d8e69c3cf121420642d21ddc7b03d6d"
+  },
+  "pokemon-x": {
+    "path": "Named_Boxarts/Pokemon X (Europe) (En,Ja,Fr,De,Es,It,Ko).png",
+    "sha256": "4d204a7846f242b4da5f4307536a87f76f671dd03e12bff74a3e7f1e357435de"
+  },
+  "animal-crossing": {
+    "path": "Named_Boxarts/Animal Crossing - New Leaf (Europe) (En,Fr,De,Es,It).png",
+    "sha256": "9f164d16c4c1f71dfb6be822ed283ec48b0706efa04460de53af2f2bf8d66939"
+  },
+  "zelda-link": {
+    "path": "Named_Boxarts/Legend of Zelda, The - A Link Between Worlds (Europe) (En,Fr,De,Es,It).png",
+    "sha256": "30f3a77803ae8ae288089387b2c5f0d200e6bde8fe51488b28be353ffc3b717e"
+  },
+  "mario-land": {
+    "path": "Named_Boxarts/Super Mario 3D Land (Europe) (En,Fr,De,Es,It,Nl,Pt,Ru).png",
+    "sha256": "b966efa52bf94b4fc17b102aeb7f541cc5477f354b1f9fe4c22efaa687128c57"
+  },
+  "inazuma-go-trueno": {
+    "path": "Named_Boxarts/Inazuma Eleven GO - Chrono Stones - Thunderflash (Europe) (En,Fr,De,Es,It).png",
+    "sha256": "7593fea0a2160c7020ae13776bc8bab6959c329e61bb94812fa23daa408e9acc"
+  }
+}
